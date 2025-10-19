@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Persebaran SMA & SMK - Kabupaten Kutai Barat</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="bg-gray-100 font-sans">
+
+<!-- Navbar -->
+<nav class="bg-blue-800 text-white p-4 flex justify-between items-center">
+  <h1 class="text-lg font-semibold">Dashboard Persebaran SMA & SMK - Kabupaten Kutai Barat</h1>
+  <ul class="flex gap-4">
+    <li><a href="#" class="hover:underline">Home</a></li>
+    <li><a href="https://aidhilsaputraa.github.io/web_SIG/" class="hover:underline">Lihat Peta Interaktif</a></li>
+  </ul>
+</nav>
+
+<!-- Konten utama -->
+<div class="container mx-auto mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+
+  <!-- Peta -->
+  <div class="bg-white p-4 shadow rounded">
+    <h2 class="text-lg font-semibold mb-4">Peta Persebaran SMA dan SMK</h2>
+    <iframe src="https://aidhilsaputraa.github.io/web_SIG/" class="w-full h-80 border rounded" allowfullscreen></iframe>
+    <p class="text-gray-600 text-sm mt-2">Setiap titik pada peta menunjukkan lokasi SMA dan SMK di Kabupaten Kutai Barat.</p>
+  </div>
+
+  <!-- Diagram -->
+  <div class="bg-white p-4 shadow rounded">
+    <h2 class="text-lg font-semibold mb-4">Jumlah SMA & SMK per Kecamatan</h2>
+    <canvas id="schoolChart" width="400" height="300"></canvas>
+  </div>
+</div>
+
+<!-- Tabel -->
+<div class="container mx-auto mt-6 bg-white p-4 shadow rounded">
+  <h2 class="text-lg font-semibold mb-4">Daftar SMA dan SMK di Kabupaten Kutai Barat</h2>
+  <div class="overflow-y-auto h-80 border rounded">
+    <table class="table-auto w-full border text-sm">
+      <thead class="bg-gray-200">
+        <tr>
+          <th class="px-4 py-2 border">No</th>
+          <th class="px-4 py-2 border">Nama Sekolah</th>
+          <th class="px-4 py-2 border">Jenjang</th>
+          <th class="px-4 py-2 border">Kecamatan</th>
+        </tr>
+      </thead>
+      <tbody id="schoolTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// --- DATA JUMLAH SMA & SMK PER KECAMATAN ---
+const kecamatan = [
+  "Bongan",
+  "Longhubung",
+  "Muaramuntai",
+  "Muarapahu",
+  "Penyinggahan",
+  "Muara Wis",
+  "Sendawar",
+  "Muaralawa",
+  "Mentanang",
+  "Siluq Ngurai",
+  "Tering",
+  "Melak",
+  "Mook Manaar Bulan"
+];
+
+// Hitung jumlah SMA & SMK dari daftar sekolah
+const dataSekolah = [
+  { nama: "SMK Negeri 1 Bongan", jenjang: "SMK", kecamatan: "Bongan" },
+  { nama: "SMA Negeri 1 Longhubung", jenjang: "SMA", kecamatan: "Longhubung" },
+  { nama: "SMA Negeri 2 Muaramuntai", jenjang: "SMA", kecamatan: "Muaramuntai" },
+  { nama: "SMA Negeri 1 Bongan", jenjang: "SMA", kecamatan: "Bongan" },
+  { nama: "SMA Negeri 1 Muarapahu", jenjang: "SMA", kecamatan: "Muarapahu" },
+  { nama: "SMA Negeri 1 Penyinggahan", jenjang: "SMA", kecamatan: "Penyinggahan" },
+  { nama: "SMK Negeri 1 Muaramuntai", jenjang: "SMK", kecamatan: "Muaramuntai" },
+  { nama: "SMA Negeri 1 Muaramuntai", jenjang: "SMA", kecamatan: "Muaramuntai" },
+  { nama: "SMA Negeri 1 Muara Wis", jenjang: "SMA", kecamatan: "Muara Wis" },
+  { nama: "SMA Negeri 1 Muara Wis", jenjang: "SMA", kecamatan: "Muara Wis" },
+  { nama: "SMA Negeri 3 Sendawar", jenjang: "SMA", kecamatan: "Sendawar" },
+  { nama: "SMA Negeri 1 Muaralawa", jenjang: "SMA", kecamatan: "Muaralawa" },
+  { nama: "SMA Sari Mentanang", jenjang: "SMA", kecamatan: "Mentanang" },
+  { nama: "SMA Negeri 2 Sendawar", jenjang: "SMA", kecamatan: "Sendawar" },
+  { nama: "SMA Negeri 3 Sendawar", jenjang: "SMA", kecamatan: "Sendawar" },
+  { nama: "SMA Negeri 1 Siluq Ngurai", jenjang: "SMA", kecamatan: "Siluq Ngurai" },
+  { nama: "SMK Negeri 1 Tering", jenjang: "SMK", kecamatan: "Tering" },
+  { nama: "SMA Negeri 04 Sendawar", jenjang: "SMA", kecamatan: "Sendawar" },
+  { nama: "SMK Kesehatan Budi Bakti Tering", jenjang: "SMK", kecamatan: "Tering" },
+  { nama: "SMK Santo Yosep Tering", jenjang: "SMK", kecamatan: "Tering" },
+  { nama: "SMA Negeri 1 Melak", jenjang: "SMA", kecamatan: "Melak" },
+  { nama: "SMA Negeri 1 Mook Manaar Bulan", jenjang: "SMA", kecamatan: "Mook Manaar Bulan" }
+];
+
+// Hitung jumlah SMA dan SMK per kecamatan
+const jumlahSMA = kecamatan.map(k => dataSekolah.filter(s => s.jenjang === "SMA" && s.kecamatan === k).length);
+const jumlahSMK = kecamatan.map(k => dataSekolah.filter(s => s.jenjang === "SMK" && s.kecamatan === k).length);
+
+// Buat diagram batang
+new Chart(document.getElementById('schoolChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: kecamatan,
+    datasets: [
+      {
+        label: 'SMA',
+        data: jumlahSMA,
+        backgroundColor: 'rgba(54, 162, 235, 0.7)',
+        borderColor: 'rgba(54, 162, 235, 1)',
+        borderWidth: 1
+      },
+      {
+        label: 'SMK',
+        data: jumlahSMK,
+        backgroundColor: 'rgba(255, 206, 86, 0.7)',
+        borderColor: 'rgba(255, 206, 86, 1)',
+        borderWidth: 1
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+
+// Tampilkan data ke tabel
+const tableBody = document.getElementById("schoolTable");
+dataSekolah.forEach((s, i) => {
+  tableBody.innerHTML += `
+    <tr>
+      <td class="border px-4 py-2 text-center">${i + 1}</td>
+      <td class="border px-4 py-2">${s.nama}</td>
+      <td class="border px-4 py-2">${s.jenjang}</td>
+      <td class="border px-4 py-2">${s.kecamatan}</td>
+    </tr>`;
+});
+</script>
+
+</body>
+</html>
